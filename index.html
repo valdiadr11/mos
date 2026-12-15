@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Media of School – Portal Bimbel</title>
+<meta name="claude:search" content="Aplikasi web bimbel Media of School berbahasa Indonesia: halaman awal dengan logo dan pilihan login administrator atau wali murid. Wali melihat absensi dan status pembayaran siswa, administrator mengelola daftar siswa, absensi harian per bulan, dan pembayaran. Tampilan biru dan kuning.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{--bg:#f1f5f9;--fg:#0f172a;--card:#fff;--muted:#64748b;--brand:#2563eb;--line:#e2e8f0;--ok:#16a34a;--bad:#dc2626;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1220;--fg:#e2e8f0;--card:#111b2e;--muted:#94a3b8;--brand:#60a5fa;--line:#243049}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1220;--fg:#e2e8f0;--card:#111b2e;--muted:#94a3b8;--brand:#60a5fa;--line:#243049}
+body{background:var(--bg);color:var(--fg);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:1rem}
+.muted{color:var(--muted)}
+.btn{padding:.6rem 1.1rem;border-radius:.7rem;font-weight:700;background:var(--brand);color:#fff}
+.btn2{padding:.5rem .9rem;border-radius:.7rem;font-weight:600;border:1px solid var(--line)}
+.btn-y{background:#f59e0b;color:#1f1300}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:.5rem;padding:.45rem .6rem;color:var(--fg);max-width:100%}
+.w{width:100%}
+table{border-collapse:collapse;font-size:.85rem}
+th,td{border:1px solid var(--line);padding:.35rem .5rem;white-space:nowrap}
+th{background:color-mix(in srgb,var(--brand) 12%,var(--card))}
+.sc{overflow-x:auto}
+.ab{width:1.8rem;height:1.8rem;border-radius:.4rem;font-weight:700;font-size:.75rem}
+.cH{background:#16a34a;color:#fff}.cI{background:#0ea5e9;color:#fff}.cS{background:#f59e0b;color:#1f1300}.cA{background:#dc2626;color:#fff}.c_{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tab{padding:.5rem 1rem;border-radius:.6rem;font-weight:600}.tab.on{background:var(--brand);color:#fff}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+</head>
+<body>
+<div id="app" class="min-h-screen"></div>
+<script>
+// ===== Konfigurasi opsional Supabase (tabel app_state: id int primary key, data jsonb) =====
+const LS=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}};
+const SB_URL=LS("mos_sb_url")||"", SB_KEY=LS("mos_sb_key")||""; // isi tanda kutip kosong di sini agar semua perangkat (wali murid) otomatis terhubung
+const KEY="mos_v1", MN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const NEXT={"":"H",H:"I",I:"S",S:"A",A:""};
+const curYM=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const mlabel=k=>{const[y,m]=k.split("-");return MN[m-1]+" "+y};
+const rp=n=>"Rp"+(+n||0).toLocaleString("id-ID");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function monthsFrom(s){const r=[],c=curYM();let[y,m]=s.split("-").map(Number);for(;;){const k=y+"-"+String(m).padStart(2,"0");if(k>c)break;r.push(k);if(++m>12){m=1;y++}}return r}
+let S={name:"Media of School",logo:"",admin:{email:"admin@mediaofschool.id",pass:"admin123"},
+ students:[{no:"1",name:"Contoh Siswa A",kelas:"3",fee:150000,start:"2026-10",att:{},pays:{}},{no:"2",name:"Contoh Siswa B",kelas:"4",fee:150000,start:"2026-11",att:{},pays:{}}]};
+let view="home",user=null,tab="siswa",ym=curYM(),msg="";
+try{const t=localStorage.getItem(KEY);if(t)S=JSON.parse(t)}catch(e){}
+async function sbLoad(){if(!SB_URL)return;try{const r=await fetch(SB_URL+"/rest/v1/app_state?id=eq.1",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});const j=await r.json();if(j[0]&&j[0].data&&j[0].data.students){S=j[0].data;render()}else save()}catch(e){}}
+let tm;function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(!SB_URL)return;clearTimeout(tm);tm=setTimeout(()=>fetch(SB_URL+"/rest/v1/app_state",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id:1,data:S})}).catch(()=>{}),600)}
+const go=(v)=>{view=v;msg="";render()};
+const logo=(s=96)=>S.logo?`<img src="${S.logo}" alt="Logo" style="width:${s}px;height:${s}px;object-fit:contain" class="mx-auto rounded-xl">`:`<div class="mx-auto rounded-xl flex items-center justify-center text-4xl" style="width:${s}px;height:${s}px;background:var(--line)">📚</div>`;
+const top=(who)=>`<header class="card rounded-none px-4 py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3">${logo(40)}<div><b>${esc(S.name)}</b><div class="text-xs muted">${who}</div></div></div><button class="btn2" onclick="user=null;go('home')">Keluar</button></header>`;
+
+function render(){const a=document.getElementById("app");
+ if(view==="home")a.innerHTML=`<main class="max-w-md mx-auto px-4 py-16 text-center">${logo(120)}<h1 class="text-3xl font-extrabold mt-5">${esc(S.name)}</h1><p class="muted mt-2">Portal absensi dan pembayaran bimbel</p><div class="grid gap-3 mt-10"><button class="btn py-4 text-lg" onclick="go('loginWali')">👨‍👩‍👧 Login Wali Murid</button><button class="btn btn-y py-4 text-lg" onclick="go('loginAdmin')">🛠️ Login Administrator</button></div></main>`;
+ else if(view==="loginWali")a.innerHTML=loginForm("Login Wali Murid",`<input id="u" class="w" placeholder="Nomor absen siswa" inputmode="numeric"><input id="p" type="password" class="w" placeholder="Password (Belajar_nomor absen)">`,"doWali()");
+ else if(view==="loginAdmin")a.innerHTML=loginForm("Login Administrator",`<input id="u" type="email" class="w" placeholder="Email administrator"><input id="p" type="password" class="w" placeholder="Password">`,"doAdmin()");
+ else if(view==="wali")a.innerHTML=waliView();
+ else if(view==="admin")a.innerHTML=adminView();
+}
+function loginForm(t,f,fn){return `<main class="max-w-sm mx-auto px-4 py-16">${logo(72)}<form class="card p-6 mt-6 grid gap-3" onsubmit="event.preventDefault();${fn}"><h2 class="text-xl font-extrabold text-center">${t}</h2>${f}<button class="btn">Masuk</button><p class="text-sm text-center" style="color:var(--bad)">${msg}</p><button type="button" class="btn2" onclick="go('home')">← Kembali</button></form></main>`}
+function doWali(){const no=u.value.trim(),s=S.students.find(x=>x.no===no);
+ if(s&&p.value==="Belajar_"+no){user=no;ym=curYM();go("wali")}else{msg="Nomor absen atau password salah.";render()}}
+function doAdmin(){if(u.value.trim().toLowerCase()===S.admin.email.toLowerCase()&&p.value===S.admin.pass){user="admin";tab="siswa";ym=curYM();go("admin")}else{msg="Email atau password salah.";render()}}
+
+function monthSel(){const o=[];const d=new Date();for(let i=-12;i<=2;i++){const x=new Date(d.getFullYear(),d.getMonth()+i,1),k=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");o.push(`<option value="${k}" ${k===ym?"selected":""}>${mlabel(k)}</option>`)}
+ return `<select onchange="ym=this.value;render()">${o.join("")}</select>`}
+const dim=()=>{const[y,m]=ym.split("-").map(Number);return new Date(y,m,0).getDate()};
+
+function waliView(){const s=S.students.find(x=>x.no===user);if(!s){user=null;return ""}
+ const at=s.att[ym]||{},n=dim(),cnt={H:0,I:0,S:0,A:0};for(let d=1;d<=n;d++)if(cnt[at[d]]!==undefined)cnt[at[d]]++;
+ const ms=monthsFrom(s.start),unpaid=ms.filter(k=>!(s.pays[k]&&s.pays[k].paid));
+ let days="";for(let d=1;d<=n;d++)days+=`<div class="text-center"><div class="text-xs muted">${d}</div><div class="ab c${at[d]||"_"} flex items-center justify-center">${at[d]||"-"}</div></div>`;
+ const rows=ms.map(k=>{const p=s.pays[k]||{};return `<tr><td>${mlabel(k)}</td><td>${rp(s.fee)}</td><td>${p.paid?esc(p.date||"-"):"-"}</td><td>${p.paid?rp(p.amount||s.fee):"-"}</td><td style="color:${p.paid?"var(--ok)":"var(--bad)"};font-weight:700">${p.paid?"Telah dibayar":"Belum dibayar"}</td></tr>`}).join("");
+ return top("Wali murid")+`<main class="max-w-3xl mx-auto p-4 grid gap-4"><div class="card p-5"><h2 class="text-xl font-extrabold">${esc(s.name)}</h2><p class="muted">No. absen ${esc(s.no)} · Kelas ${esc(s.kelas)}</p></div>
+ <div class="card p-5"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">Status Kehadiran</h3>${monthSel()}</div><div class="grid gap-1" style="grid-template-columns:repeat(auto-fill,minmax(1.9rem,1fr))">${days}</div>
+ <p class="text-sm mt-3">Hadir <b>${cnt.H}</b> · Izin <b>${cnt.I}</b> · Sakit <b>${cnt.S}</b> · Alpa <b>${cnt.A}</b></p></div>
+ <div class="card p-5"><h3 class="font-bold mb-2">Status Pembayaran</h3><p class="mb-3 font-semibold" style="color:${unpaid.length?"var(--bad)":"var(--ok)"}">${unpaid.length?`Belum dibayar (${unpaid.length} bulan)`:"Telah dibayar (semua bulan lunas)"}</p><div class="sc"><table class="w"><tr><th>Bulan</th><th>Biaya</th><th>Tgl bayar</th><th>Dibayar</th><th>Status</th></tr>${rows}</table></div></div></main>`}
+
+function adminView(){const T=[["siswa","Daftar Siswa"],["absen","Absensi"],["bayar","Pembayaran"],["set","Pengaturan"]];
+ return top("Administrator")+`<main class="max-w-6xl mx-auto p-4 grid gap-4"><div class="flex flex-wrap gap-2">${T.map(t=>`<button class="tab ${tab===t[0]?"on":"card"}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join("")}</div><div class="card p-4">${tab==="siswa"?tSiswa():tab==="absen"?tAbsen():tab==="bayar"?tBayar():tSet()}</div></main>`}
+function tSiswa(){return `<div class="flex justify-between mb-3"><h3 class="font-bold">Daftar Siswa</h3><button class="btn" onclick="addS()">+ Tambah siswa</button></div><div class="sc"><table><tr><th>No. absen</th><th>Nama</th><th>Kelas</th><th>Biaya/bulan</th><th>Mulai bayar</th><th>Password wali</th><th></th></tr>${S.students.map((s,i)=>`<tr><td><input style="width:4rem" value="${esc(s.no)}" onchange="ed(${i},'no',this.value)"></td><td><input value="${esc(s.name)}" onchange="ed(${i},'name',this.value)"></td><td><input style="width:4rem" value="${esc(s.kelas)}" onchange="ed(${i},'kelas',this.value)"></td><td><input type="number" style="width:7rem" value="${s.fee}" onchange="ed(${i},'fee',+this.value)"></td><td><input type="month" value="${s.start}" onchange="ed(${i},'start',this.value)"></td><td class="muted">Belajar_${esc(s.no)}</td><td><button class="btn2" onclick="delS(${i})">Hapus</button></td></tr>`).join("")}</table></div>`}
+function tAbsen(){const n=dim(),h=Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join("");
+ return `<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">Absensi Harian</h3>${monthSel()}</div><p class="text-xs muted mb-2">Klik kotak untuk mengganti: H hadir → I izin → S sakit → A alpa → kosong.</p><div class="sc"><table><tr><th>No</th><th>Nama</th>${h}<th>H</th></tr>${S.students.map((s,i)=>{const at=s.att[ym]||{};let c="",hc=0;for(let d=1;d<=n;d++){if(at[d]==="H")hc++;c+=`<td style="padding:2px"><button class="ab c${at[d]||"_"}" onclick="cyc(${i},${d})">${at[d]||"·"}</button></td>`}return `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td>${c}<td><b>${hc}</b></td></tr>`}).join("")}</table></div>`}
+function tBayar(){return `<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">Pembayaran Bulanan</h3>${monthSel()}</div><div class="sc"><table><tr><th>No</th><th>Nama</th><th>Biaya</th><th>Lunas</th><th>Tanggal bayar</th><th>Nominal dibayar</th></tr>${S.students.map((s,i)=>{if(s.start>ym)return "";const p=s.pays[ym]||{};return `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td><td>${rp(s.fee)}</td><td><input type="checkbox" ${p.paid?"checked":""} onchange="pay(${i},'paid',this.checked)"></td><td><input type="date" value="${p.date||""}" onchange="pay(${i},'date',this.value)"></td><td><input type="number" style="width:8rem" value="${p.amount??""}" onchange="pay(${i},'amount',+this.value)"></td></tr>`}).join("")}</table></div>`}
+function tSet(){return `<div class="grid md:grid-cols-2 gap-6"><div class="grid gap-3 content-start"><h3 class="font-bold">Identitas</h3><label>Nama bimbel<input class="w" value="${esc(S.name)}" onchange="S.name=this.value;save();render()"></label><div>${logo(80)}</div><label>Unggah logo<input class="w" type="file" accept="image/*" onchange="upLogo(this.files[0])"></label>${S.logo?`<button class="btn2" onclick="S.logo='';save();render()">Hapus logo</button>`:""}</div>
+ <div class="grid gap-3 content-start"><h3 class="font-bold">Akun Administrator</h3><label>Email<input class="w" type="email" value="${esc(S.admin.email)}" onchange="S.admin.email=this.value.trim();save()"></label><label>Password baru<input class="w" type="text" value="${esc(S.admin.pass)}" onchange="if(this.value.length>=6){S.admin.pass=this.value;save()}else alert('Minimal 6 karakter')"></label><p class="text-xs muted">Perubahan tersimpan otomatis.</p></div>
+<div class="grid gap-3 content-start md:col-span-2"><h3 class="font-bold">Database Supabase & Cadangan</h3><p class="text-sm">Status: <b style="color:${SB_URL?"var(--ok)":"var(--bad)"}">${SB_URL?"Terhubung ke Supabase":"Belum terhubung (data hanya di browser ini)"}</b></p><div class="grid md:grid-cols-2 gap-3"><label>Project URL<input class="w" placeholder="https://xxxx.supabase.co" value="${esc(SB_URL)}" onchange="sbSet('mos_sb_url',this.value)"></label><label>Anon public key<input class="w" value="${esc(SB_KEY)}" onchange="sbSet('mos_sb_key',this.value)"></label></div><p class="text-xs muted">Jalankan SQL ini sekali di Supabase (SQL Editor):</p><pre class="text-xs p-3 rounded-lg sc" style="background:var(--bg)">create table app_state(id int primary key, data jsonb);
+alter table app_state enable row level security;
+create policy "akses" on app_state for all using (true) with check (true);</pre><div class="flex flex-wrap gap-2"><button class="btn2" onclick="expo()">⬇ Ekspor cadangan</button><label class="btn2 cursor-pointer">⬆ Impor cadangan<input type="file" accept=".json" class="hidden" onchange="impo(this.files[0])"></label></div></div></div>`}
+
+function ed(i,k,v){const s=S.students[i];if(k==="no"&&(!v.trim()||S.students.some((x,j)=>j!==i&&x.no===v.trim()))){alert("Nomor absen harus unik dan tidak kosong.");return render()}s[k]=typeof v==="string"?v.trim():v;save();render()}
+function addS(){let n=1;while(S.students.some(x=>x.no===String(n)))n++;S.students.push({no:String(n),name:"Siswa baru",kelas:"",fee:150000,start:curYM(),att:{},pays:{}});save();render()}
+function delS(i){if(confirm("Hapus siswa "+S.students[i].name+"?")){S.students.splice(i,1);save();render()}}
+function cyc(i,d){const s=S.students[i];(s.att[ym]=s.att[ym]||{});const c=NEXT[s.att[ym][d]||""];if(c)s.att[ym][d]=c;else delete s.att[ym][d];save();render()}
+function pay(i,k,v){const s=S.students[i],p=(s.pays[ym]=s.pays[ym]||{});p[k]=v;if(k==="paid"&&v){p.date=p.date||new Date().toISOString().slice(0,10);if(p.amount==null)p.amount=s.fee}save();render()}
+function upLogo(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL("image/png");save();render()};im.src=r.result};r.readAsDataURL(f)}
+function sbSet(k,v){try{localStorage.setItem(k,v.trim())}catch(e){}location.reload()}
+function expo(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="cadangan-media-of-school.json";a.click()}
+function impo(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.students)throw 0;S=j;save();render();alert("Data berhasil dipulihkan.")}catch(e){alert("File tidak valid.")}};r.readAsText(f)}
+render();sbLoad();
+</script>
+</body>
+</html>
